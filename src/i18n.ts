@@ -1,9 +1,10 @@
 import { createSignal, createMemo, createEffect } from "solid-js";
+import { catalog } from "./i18n-catalog";
 
-export type Locale = "en" | "zh";
+export type Locale = string;
 
-const dict = {
-  // top bar / hero
+// Canonical UI strings. English is the fallback for every locale.
+export const dict = {
   tagline: {
     en: "Open static query · JCR 2020–2025 · CAS partitions · warning list",
     zh: "开放静态查询 · JCR 2020–2025 · 中科院分区 · 预警名单",
@@ -26,7 +27,6 @@ const dict = {
     en: "No journal matched. Try a shorter name fragment or the standard ISSN (hyphens optional).",
     zh: "没有匹配的期刊。试试更短的刊名片段或标准 ISSN(不带连字符也行)。",
   },
-  // detail sections
   ifHistory: { en: "Historical Impact Factor (JCR)", zh: "历年影响因子(JCR)" },
   jcrQuartile: { en: "JCR Subject Quartiles (2025)", zh: "JCR 学科分区(2025)" },
   casQuartile: { en: "CAS Partitions (2025)", zh: "中科院分区(2025)" },
@@ -36,7 +36,6 @@ const dict = {
   majorLabel: { en: "Major", zh: "大类" },
   topLabel: { en: "Top Journal", zh: "Top 期刊" },
   warnPrefix: { en: "2025 International Journal Warning List: ", zh: "2025 国际期刊预警名单：" },
-  // footer
   footSourceH: { en: "Data & Updates", zh: "数据与更新" },
   footSource1a: { en: "Source: ", zh: "来源：" },
   footSource1b: {
@@ -53,36 +52,178 @@ const dict = {
     en: "Purely static: no backend, no auth, fully cacheable.",
     zh: "纯静态，无后端、无鉴权、可缓存。",
   },
-  // controls
   langLabel: { en: "Language", zh: "语言" },
   themeLabel: { en: "Theme", zh: "主题" },
   themeLight: { en: "Light", zh: "浅色" },
   themeDark: { en: "Dark", zh: "深色" },
   themeSystem: { en: "System", zh: "跟随系统" },
+  starLabel: { en: "Star", zh: "Star" },
 } as const;
 
 export type MsgKey = keyof typeof dict;
 
+const MSG_KEYS = Object.keys(dict) as MsgKey[];
+
+// Flat English view of the authored dict, used as the universal fallback.
+const EN_FLAT: Record<MsgKey, string> = Object.fromEntries(
+  MSG_KEYS.map((k) => [k, (dict[k] as { en: string }).en])
+) as Record<MsgKey, string>;
+
+// Flat Chinese view of the authored dict.
+const ZH_FLAT: Record<MsgKey, string> = Object.fromEntries(
+  MSG_KEYS.map((k) => [k, (dict[k] as { zh: string }).zh])
+) as Record<MsgKey, string>;
+
+// Native names for the language dropdown. en/zh are first; the rest are
+// ordered roughly by global speaker population. Every code here has an entry
+// in `catalog` (or is en/zh, which live in `dict`).
+export const LOCALES: { code: string; name: string }[] = [
+  { code: "en", name: "English" },
+  { code: "zh", name: "中文（简体）" },
+  { code: "zh-TW", name: "中文（繁體）" },
+  { code: "ja", name: "日本語" },
+  { code: "ko", name: "한국어" },
+  { code: "de", name: "Deutsch" },
+  { code: "fr", name: "Français" },
+  { code: "es", name: "Español" },
+  { code: "pt", name: "Português" },
+  { code: "pt-BR", name: "Português (Brasil)" },
+  { code: "ru", name: "Русский" },
+  { code: "it", name: "Italiano" },
+  { code: "nl", name: "Nederlands" },
+  { code: "pl", name: "Polski" },
+  { code: "tr", name: "Türkçe" },
+  { code: "ar", name: "العربية" },
+  { code: "he", name: "עברית" },
+  { code: "fa", name: "فارسی" },
+  { code: "ur", name: "اردو" },
+  { code: "hi", name: "हिन्दी" },
+  { code: "bn", name: "বাংলা" },
+  { code: "ta", name: "தமிழ்" },
+  { code: "te", name: "తెలుగు" },
+  { code: "ml", name: "മലയാളം" },
+  { code: "kn", name: "ಕನ್ನಡ" },
+  { code: "mr", name: "मराठी" },
+  { code: "gu", name: "ગુજરાતી" },
+  { code: "pa", name: "ਪੰਜਾਬੀ" },
+  { code: "th", name: "ไทย" },
+  { code: "vi", name: "Tiếng Việt" },
+  { code: "id", name: "Bahasa Indonesia" },
+  { code: "ms", name: "Bahasa Melayu" },
+  { code: "tl", name: "Filipino" },
+  { code: "my", name: "မြန်မာ" },
+  { code: "km", name: "ខ្មែរ" },
+  { code: "lo", name: "ລາວ" },
+  { code: "ne", name: "नेपाली" },
+  { code: "si", name: "සිංහල" },
+  { code: "sw", name: "Kiswahili" },
+  { code: "af", name: "Afrikaans" },
+  { code: "am", name: "አማርኛ" },
+  { code: "so", name: "Soomaali" },
+  { code: "ha", name: "Hausa" },
+  { code: "yo", name: "Yorùbá" },
+  { code: "zu", name: "isiZulu" },
+  { code: "sn", name: "chiShona" },
+  { code: "lg", name: "Luganda" },
+  { code: "sv", name: "Svenska" },
+  { code: "da", name: "Dansk" },
+  { code: "nb", name: "Norsk bokmål" },
+  { code: "fi", name: "Suomi" },
+  { code: "is", name: "Íslenska" },
+  { code: "et", name: "Eesti" },
+  { code: "lv", name: "Latviešu" },
+  { code: "lt", name: "Lietuvių" },
+  { code: "cs", name: "Čeština" },
+  { code: "sk", name: "Slovenčina" },
+  { code: "hu", name: "Magyar" },
+  { code: "ro", name: "Română" },
+  { code: "bg", name: "Български" },
+  { code: "uk", name: "Українська" },
+  { code: "be", name: "Беларуская" },
+  { code: "hr", name: "Hrvatski" },
+  { code: "sr", name: "Српски" },
+  { code: "bs", name: "Bosanski" },
+  { code: "sl", name: "Slovenščina" },
+  { code: "mk", name: "Македонски" },
+  { code: "sq", name: "Shqip" },
+  { code: "el", name: "Ελληνικά" },
+  { code: "ca", name: "Català" },
+  { code: "eu", name: "Euskara" },
+  { code: "gl", name: "Galego" },
+  { code: "cy", name: "Cymraeg" },
+  { code: "ga", name: "Gaeilge" },
+  { code: "mt", name: "Malti" },
+  { code: "la", name: "Latina" },
+  { code: "kk", name: "Қазақша" },
+  { code: "ky", name: "Кыргызча" },
+  { code: "uz", name: "Oʻzbekcha" },
+  { code: "az", name: "Azərbaycanca" },
+  { code: "ka", name: "ქართული" },
+  { code: "hy", name: "Հայերեն" },
+  { code: "mn", name: "Монгол" },
+  { code: "bo", name: "བོད་སྐད" },
+  { code: "ps", name: "پښتو" },
+  { code: "ku", name: "Kurdî" },
+  { code: "ug", name: "ئۇيغۇرچە" },
+];
+
 const LS_KEY = "sci-if-locale";
+const KNOWN = new Set(LOCALES.map((l) => l.code));
+const BASE_OF = (code: string) => code.split("-")[0];
+
+// Map a raw browser language tag to one we actually ship: exact match first,
+// then the base language, then English.
+function matchLocale(tag: string | undefined): string | null {
+  if (!tag) return null;
+  const norm = tag.replace("_", "-");
+  if (KNOWN.has(norm)) return norm;
+  const base = BASE_OF(norm);
+  if (KNOWN.has(base)) return base;
+  return null;
+}
 
 function detect(): Locale {
   try {
     const saved = localStorage.getItem(LS_KEY);
-    if (saved === "en" || saved === "zh") return saved;
+    if (saved && KNOWN.has(saved)) return saved;
   } catch {
     /* storage unavailable */
   }
-  return navigator.language?.toLowerCase().startsWith("zh") ? "zh" : "en";
+  const tags = navigator.languages?.length ? navigator.languages : [navigator.language];
+  for (const tag of tags) {
+    const hit = matchLocale(tag);
+    if (hit) return hit;
+  }
+  return "en";
 }
 
-const [locale, setLocale] = createSignal<Locale>(detect());
+const [locale, setLocaleSignal] = createSignal<Locale>(detect());
+
+// en/zh are authored in `dict`; everything else comes from the machine
+// catalog. Missing keys fall back to English — never throw.
+function dictFor(code: Locale): Record<MsgKey, string> {
+  if (code === "zh" || code.startsWith("zh-")) {
+    // zh-TW/zh-HK have their own machine translations; zh itself is authored.
+    if (code === "zh") return ZH_FLAT;
+  }
+  if (code === "en") return EN_FLAT;
+  const mach = catalog[code];
+  if (mach) return mach as Record<MsgKey, string>;
+  // Unknown or untranslated locale: fall back to the base language, then English.
+  const base = BASE_OF(code);
+  if (base === "zh") return ZH_FLAT;
+  if (base === "en") return EN_FLAT;
+  return EN_FLAT;
+}
 
 export function t(key: MsgKey): string {
-  return dict[key][locale()];
+  const d = dictFor(locale());
+  return d[key] ?? EN_FLAT[key];
 }
 
-export function setLocaleFn(next: Locale) {
-  setLocale(next);
+export function setLocale(next: Locale) {
+  if (!KNOWN.has(next)) return;
+  setLocaleSignal(next);
   try {
     localStorage.setItem(LS_KEY, next);
   } catch {
@@ -90,19 +231,24 @@ export function setLocaleFn(next: Locale) {
   }
 }
 
-export function cycleLocale() {
-  setLocaleFn(locale() === "en" ? "zh" : "en");
-}
+export const localeSignal = createMemo(() => locale());
 
 // Keep <html lang> in sync so screen readers pick the right locale.
 createEffect(
   () => locale(),
   (next) => {
-    document.documentElement.lang = next === "zh" ? "zh-CN" : "en";
+    document.documentElement.lang = next === "zh" ? "zh-CN" : next;
   }
 );
 
-// CAS major categories: data carries the Chinese names; map to English for the EN locale.
+// --- Data-level translations -------------------------------------------------
+// Journal metadata (CAS categories, warning reasons, notes) is Chinese in the
+// source dataset, so these keep their own zh/en pair: zh for Chinese locales,
+// English for every other locale. No machine translation of scientific
+// terminology here on purpose.
+
+const isZh = () => BASE_OF(locale()) === "zh";
+
 const casBigEn: Record<string, string> = {
   医学: "Medicine",
   社会学: "Sociology",
@@ -129,15 +275,13 @@ const casBigEn: Record<string, string> = {
 
 export function trCasBig(name: string | null | undefined): string {
   if (!name) return "—";
-  return locale() === "en" ? casBigEn[name] ?? name : name;
+  return isZh() ? name : casBigEn[name] ?? name;
 }
 
-const warnEn: Record<string, string> = {
-  论文工厂: "paper mill",
-};
+const warnEn: Record<string, string> = { 论文工厂: "paper mill" };
 export function trWarn(reason: string | null | undefined): string {
   if (!reason) return "";
-  return locale() === "en" ? warnEn[reason] ?? reason : reason;
+  return isZh() ? reason : warnEn[reason] ?? reason;
 }
 
 const noteEn: Record<string, string> = {
@@ -148,26 +292,12 @@ const noteEn: Record<string, string> = {
 };
 export function trNote(note: string | null | undefined): string {
   if (!note) return "";
-  return locale() === "en" ? noteEn[note] ?? note : note;
+  return isZh() ? note : noteEn[note] ?? note;
 }
 
-// CAS partition "1 区" → "light/dark" aware: zh "1 区 7/5603", en "Tier 1 7/5603".
+// CAS partition "1 区" -> zh "1 区 7/5603", en "Tier 1 7/5603".
 export function trCasPart(p: [number, number | null, number | null] | null): string {
   if (!p) return "—";
   const rank = p[1] != null ? ` ${p[1]}/${p[2]}` : "";
-  return locale() === "en" ? `Tier ${p[0]}${rank}` : `${p[0]} 区${rank}`;
+  return isZh() ? `${p[0]} 区${rank}` : `Tier ${p[0]}${rank}`;
 }
-
-const topEn: Record<string, string> = { 是: "Top Journal", 否: "" };
-export function trTop(top: string | null | undefined): string {
-  if (!top) return "";
-  return locale() === "en" ? topEn[top] ?? top : top === "是" ? "Top" : top;
-}
-
-// CAS partition "1 区" → "Q1" style is wrong (CAS uses 区), keep "1st tier".
-export function trTier(n: number | null | undefined): string {
-  if (!n) return "";
-  return locale() === "en" ? `${n} tier` : `${n} 区`;
-}
-
-export const localeSignal = createMemo(() => locale());
