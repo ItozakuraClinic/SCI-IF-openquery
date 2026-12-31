@@ -1,5 +1,8 @@
 # SCI-IF-openquery
 
+[![Deploy (GitHub Pages)](https://github.com/artefaritaKuniklo/SCI-IF-openquery/actions/workflows/deploy.yml/badge.svg)](https://github.com/artefaritaKuniklo/SCI-IF-openquery/actions/workflows/deploy.yml)
+[![Live site](https://img.shields.io/badge/live-https%3A%2F%2Fartefaritakuniklo.github.io%2FSCI--IF--openquery-2ea44f)](https://artefaritakuniklo.github.io/SCI-IF-openquery/)
+
 An open, static query for journal impact factors and rankings. Type a journal name or ISSN and get JCR impact factors (2020–2025), JCR subject quartiles, CAS (Chinese Academy of Sciences) major/minor-category rankings, and the 2025 international journal warning list.
 
 Purely static: no backend, no authentication, no cookies. The data is just a few JSON/TSV files you can `curl` directly; the page is only a visualization shell around them.

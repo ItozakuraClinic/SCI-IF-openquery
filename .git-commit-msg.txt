@@ -1,6 +1,11 @@
-[F] deploy: build from committed public/data, no CSV in CI
+[U] frontend: i18n (en/zh), light/dark/system theme, footer star button, README badges
 
-Vite already copies public/ into dist/, and the aggregated data is
-committed under public/data. Drop the python aggregation step from CI
-(it needed src/*.csv, which is gitignored) so the workflow is just
-npm ci && npm run build.
+- i18n.ts: en/zh string dicts, locale auto-detect + persistence, CAS
+  big-category/warning/note/partition translations, <html lang> sync
+- theme.ts: light/dark/system via data-theme CSS vars, persisted,
+  live-follows OS scheme in system mode
+- App.tsx: language + theme toggle buttons in the top bar; footer now
+  links the GitHub repo with a one-click Star button (live count from
+  the GitHub API, hidden if unavailable)
+- styles.css: full light theme via CSS custom properties
+- README: GitHub Pages deploy status badge + live-site badge

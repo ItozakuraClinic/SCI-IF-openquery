@@ -1,7 +1,6 @@
 import {
   createSignal,
   createMemo,
-  createEffect,
   onSettled,
   For,
   Show,
@@ -11,14 +10,28 @@ import {
   search,
   fmtIF,
   fmtRank,
-  fmtCasPart,
   type Journal,
 } from "./data";
+import {
+  t,
+  cycleLocale,
+  localeSignal,
+  trCasBig,
+  trWarn,
+  trNote,
+  trCasPart,
+} from "./i18n";
+import { cycleTheme, themeMode } from "./theme";
+
+const REPO = "artefaritaKuniklo/SCI-IF-openquery";
+const REPO_URL = `https://github.com/${REPO}`;
+
+const qClass = (q: string) =>
+  q === "Q1" ? "q1" : q === "Q2" ? "q2" : q === "Q3" ? "q3" : "q4";
 
 function JournalCard(props: { j: Journal; open: boolean; onToggle: () => void }) {
   const y25 = () => props.j.if[5];
   const q25 = () => props.j.q[5];
-  const casBig = () => props.j.cas?.big;
   return (
     <div class={"card" + (props.open ? " sel" : "")}>
       <div class="card-head" onClick={props.onToggle}>
@@ -32,16 +45,14 @@ function JournalCard(props: { j: Journal; open: boolean; onToggle: () => void })
           </Show>
         </div>
         <Show when={q25()}>
-          <span class={"q-badge " + (q25()!.toLowerCase() === "q1" ? "q1" : q25()!.toLowerCase() === "q2" ? "q2" : q25()!.toLowerCase() === "q3" ? "q3" : "q4")}>
-            JCR {q25()}
-          </span>
+          <span class={"q-badge " + qClass(q25()!)}>{t("jcrPrefix")}{q25()}</span>
         </Show>
-        <Show when={casBig()}>
-          <span class="cas-badge">中科院 {casBig()}</span>
+        <Show when={props.j.cas?.big}>
+          <span class="cas-badge">{t("casPrefix")}{trCasBig(props.j.cas!.big)}</span>
         </Show>
         <Show when={y25() !== null}>
           <span class="if-badge">
-            <span class="lbl">IF</span>
+            <span class="lbl">{t("ifLabel")}</span>
             {fmtIF(y25())}
           </span>
         </Show>
@@ -51,15 +62,17 @@ function JournalCard(props: { j: Journal; open: boolean; onToggle: () => void })
         <div class="card-body">
           <div class="detail">
             <Show when={props.j.warn}>
-              <div class="warn-banner">⚠ 2025 国际期刊预警名单:{props.j.warn}</div>
+              <div class="warn-banner">
+                ⚠ {t("warnPrefix")}{trWarn(props.j.warn)}
+              </div>
               <br />
             </Show>
             <div class="sec">
-              <div class="sec-h">历年影响因子(JCR)</div>
+              <div class="sec-h">{t("ifHistory")}</div>
               <table class="if-table">
                 <tbody>
                   <tr>
-                    {["2020","2021","2022","2023","2024","2025"].map((y, idx) => (
+                    {["2020", "2021", "2022", "2023", "2024", "2025"].map((y) => (
                       <th>{y}</th>
                     ))}
                   </tr>
@@ -69,7 +82,7 @@ function JournalCard(props: { j: Journal; open: boolean; onToggle: () => void })
                     ))}
                   </tr>
                   <tr>
-                    {props.j.q.map((v, idx) => (
+                    {props.j.q.map((v) => (
                       <td>{v ?? ""}</td>
                     ))}
                   </tr>
@@ -78,7 +91,7 @@ function JournalCard(props: { j: Journal; open: boolean; onToggle: () => void })
             </div>
             <Show when={props.j.c.length > 0}>
               <div class="sec">
-                <div class="sec-h">JCR 学科分区(2025)</div>
+                <div class="sec-h">{t("jcrQuartile")}</div>
                 <div class="cat-list">
                   <For each={props.j.c}>
                     {(cat, i) => (
@@ -95,20 +108,25 @@ function JournalCard(props: { j: Journal; open: boolean; onToggle: () => void })
             </Show>
             <Show when={props.j.cas}>
               <div class="sec">
-                <div class="sec-h">中科院分区(2025)</div>
+                <div class="sec-h">{t("casQuartile")}</div>
                 <div class="cat-list">
                   <span class="cat-chip">
-                    大类 {props.j.cas?.big ?? "—"}
-                    <span class="rk">{fmtCasPart(props.j.cas?.bp ?? null)}</span>
+                    {t("majorLabel")} {trCasBig(props.j.cas!.big)}
+                    <span class="rk">{trCasPart(props.j.cas!.bp)}</span>
                   </span>
-                  <Show when={props.j.cas?.top}>
-                    <span class="cat-chip" style={{ "border-color": "var(--warn)" }}>Top 期刊</span>
+                  <Show when={props.j.cas?.top === "是"}>
+                    <span class="cat-chip" style={{ "border-color": "var(--warn)" }}>
+                      {t("topLabel")}
+                    </span>
+                  </Show>
+                  <Show when={props.j.cas?.note}>
+                    <span class="cat-chip">{trNote(props.j.cas!.note)}</span>
                   </Show>
                   <For each={props.j.cas?.s ?? []}>
                     {(s) => (
                       <span class="cat-chip">
                         {s[0]}
-                        <span class="rk">{fmtCasPart(s[1])}</span>
+                        <span class="rk">{trCasPart(s[1])}</span>
                       </span>
                     )}
                   </For>
@@ -127,11 +145,22 @@ function App() {
   const [loadErr, setLoadErr] = createSignal<string | null>(null);
   const [query, setQuery] = createSignal("");
   const [open, setOpen] = createSignal<number | null>(null);
+  const [stars, setStars] = createSignal<number | null>(null);
 
   onSettled(() => {
     loadBundle()
       .then((b) => setBundle(b.journals))
       .catch((e) => setLoadErr(String(e)));
+  });
+
+  // Star count is best-effort; hide it if the GitHub API is unavailable.
+  onSettled(() => {
+    fetch(`https://api.github.com/repos/${REPO}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.stargazers_count === "number") setStars(d.stargazers_count);
+      })
+      .catch(() => {});
   });
 
   const hits = createMemo(() => {
@@ -141,26 +170,53 @@ function App() {
   });
 
   const searching = createMemo(() => query().trim().length > 0);
-
   const toggle = (rank: number) => setOpen(open() === rank ? null : rank);
+
+  const themeWord = () =>
+    themeMode() === "light"
+      ? t("themeLight")
+      : themeMode() === "dark"
+        ? t("themeDark")
+        : t("themeSystem");
+  const themeIcon = () =>
+    themeMode() === "light" ? "☀️" : themeMode() === "dark" ? "🌙" : "🖥️";
+  const langWord = () => (localeSignal() === "zh" ? "中" : "EN");
 
   return (
     <div class="wrap">
       <div class="top">
-        <span class="logo">SCI-IF<span class="dot">.</span>openquery</span>
-        <span class="tag">开放静态查询 · JCR 2020–2025 · 中科院分区 · 预警名单</span>
+        <span class="logo">
+          SCI-IF<span class="dot">.</span>openquery
+        </span>
+        <span class="tag">{t("tagline")}</span>
+        <div class="controls">
+          <button
+            class="ctl-btn"
+            onClick={cycleLocale}
+            title={t("langLabel")}
+            aria-label={t("langLabel")}
+          >
+            {langWord()}
+          </button>
+          <button
+            class="ctl-btn"
+            onClick={cycleTheme}
+            title={t("themeLabel")}
+            aria-label={t("themeLabel")}
+          >
+            <span aria-hidden="true">{themeIcon()}</span>
+            {themeWord()}
+          </button>
+        </div>
       </div>
 
       <div class="hero">
-        <h1 class="h1">期刊影响因子 / 分区查询</h1>
-        <p class="h-sub">
-          输入期刊名或 ISSN,查 JCR 历年 IF、JCR 学科分区、中科院大类/小类分区与 2025 预警名单。
-          纯静态页面,数据文件可直接 <code>curl</code>,附 agent 调用说明。
-        </p>
+        <h1 class="h1">{t("title")}</h1>
+        <p class="h-sub">{t("subtitle")}</p>
         <div class="searchbox">
           <input
             type="text"
-            placeholder="期刊名或 ISSN,如 The Lancet / 0140-6736"
+            placeholder={t("placeholder")}
             value={query()}
             onInput={(e) => setQuery(e.currentTarget.value)}
             autofocus
@@ -168,13 +224,16 @@ function App() {
         </div>
         <div class="meta-line">
           <Show when={loadErr()}>
-            <span style={{ color: "var(--danger)" }}>数据加载失败:{loadErr()}</span>
+            <span style={{ color: "var(--danger)" }}>
+              {t("loadFailed")}
+              {loadErr()}
+            </span>
           </Show>
           <Show when={bundle()}>
-            <b>{bundle()!.length.toLocaleString()}</b> 本期刊 · JCR 2025 版 · 中科院 2025 · 预警 2025
+            <b>{bundle()!.length.toLocaleString()}</b> {t("journalCount")}
           </Show>
           <Show when={!bundle() && !loadErr()}>
-            <span class="spin" /> 加载数据…
+            <span class="spin" /> {t("loading")}
           </Show>
         </div>
       </div>
@@ -182,19 +241,15 @@ function App() {
       <div class="status">
         <Show when={searching()}>
           <Show when={hits().length > 0}>
-            找到 <b>{hits().length}</b> 条(最多显示 60)
+            {hits().length} {t("found")}
           </Show>
-          <Show when={hits().length === 0 && bundle()}>
-            无匹配结果
-          </Show>
+          <Show when={hits().length === 0 && bundle()}>{t("noMatch")}</Show>
         </Show>
       </div>
 
       <div class="results">
         <Show when={searching() && hits().length === 0 && bundle()}>
-          <div class="empty">
-            没有匹配的期刊。试试更短的刊名片段或标准 ISSN(不带连字符也行)。
-          </div>
+          <div class="empty">{t("empty")}</div>
         </Show>
         <For each={hits()} keyed={(h) => h.rank}>
           {(h) => (
@@ -208,23 +263,52 @@ function App() {
       </div>
 
       <div class="foot">
+        <div class="gh-links">
+          <a class="a-link gh-link" href={REPO_URL} target="_blank" rel="noreferrer">
+            {REPO}
+          </a>
+          <a class="star-btn" href={REPO_URL} target="_blank" rel="noreferrer">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z" />
+            </svg>
+            Star
+            <Show when={stars() !== null}>
+              <span class="star-count">{stars()}</span>
+            </Show>
+          </a>
+        </div>
         <div class="cols">
           <div>
-            <h4>数据与更新</h4>
+            <h4>{t("footSourceH")}</h4>
             <p>
-              来源:<a class="a-link" href="https://github.com/hitfyd/ShowJCR" target="_blank">hitfyd/ShowJCR</a>(社区再分发,非官方)
+              {t("footSource1a")}
+              <a
+                class="a-link"
+                href="https://github.com/hitfyd/ShowJCR"
+                target="_blank"
+                rel="noreferrer"
+              >
+                hitfyd/ShowJCR
+              </a>
+              {t("footSource1b")}
             </p>
-            <p>JIF 版权归 Clarivate,仅供个人/学术查询。</p>
-            <p>每年 6 月 JCR 发布后更新数据文件。</p>
+            <p>{t("footSource2")}</p>
+            <p>{t("footSource3")}</p>
           </div>
           <div>
-            <h4>Agent 调用</h4>
+            <h4>{t("footAgentH")}</h4>
             <ul>
-              <li><code>curl ./data/journals.json</code> — 全量 JSON</li>
-              <li><code>curl ./data/jcr-flat.tsv</code> — 扁平 TSV</li>
-              <li><code>curl ./data/meta.json</code> — 字段图例</li>
+              <li>
+                <code>curl ./data/journals.json</code>
+              </li>
+              <li>
+                <code>curl ./data/jcr-flat.tsv</code>
+              </li>
+              <li>
+                <code>curl ./data/meta.json</code>
+              </li>
             </ul>
-            <p>本页为纯静态,无后端、无鉴权、可缓存。</p>
+            <p>{t("footAgentNote")}</p>
           </div>
         </div>
       </div>
