@@ -88,11 +88,12 @@ warning                             (2025 预警原因,空 = 未预警)
 
 ```bash
 npm install
-python3 aggregate.py     # 从 src/*.csv 生成 public/data/*
+python3 aggregate.py     # 从 src/*.csv 生成 out/*
+cp out/{journals.json,jcr-flat.tsv,meta.json,warn-2025.json} public/data/
 npm run build            # tsc + vite,产物在 dist/
 ```
 
-部署走 GitHub Pages（Actions 自动构建，见 `.github/workflows/deploy.yml`）。
+部署走 GitHub Pages（Actions 自动构建，见 `.github/workflows/deploy.yml`）。数据文件提交在 `public/data/`，Vite 构建时原样拷入 `dist/`，CI 只做 `npm ci && npm run build`。数据更新流程：上游 CSV 更新后，本地 `src/` 放新 CSV，跑 `aggregate.py`，把 `out/` 拷进 `public/data/`，提交推送即可（`src/*.csv` 不入版本控制，避免 repo 膨胀）。
 
 ## 许可与数据声明
 

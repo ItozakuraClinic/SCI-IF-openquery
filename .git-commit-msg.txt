@@ -1,0 +1,6 @@
+[F] deploy: build from committed public/data, no CSV in CI
+
+Vite already copies public/ into dist/, and the aggregated data is
+committed under public/data. Drop the python aggregation step from CI
+(it needed src/*.csv, which is gitignored) so the workflow is just
+npm ci && npm run build.

@@ -22,17 +22,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Aggregate data
-        run: python3 aggregate.py
-      - name: Sync data into public
-        run: |
-          mkdir -p public/data
-          cp out/journals.json out/jcr-flat.tsv out/meta.json out/warn-2025.json public/data/
       - run: npm ci
       - run: npm run build
+        # Aggregated data lives in public/data (committed). Vite copies
+        # public/ into dist/ at build time, so no regeneration step is needed.
+        # To update data: run aggregate.py locally, commit public/data, push.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
