@@ -1,0 +1,34 @@
+{
+  "years": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "note": "if/q arrays align with 'years'. cr[i]=[quartile,[rank,total]] for category c[i]. cas.bp=[tier 1-4, rank, total]. Source: github.com/hitfyd/ShowJCR (raw ShowJCR CSVs).",
+  "record_count": 22643,
+  "fields": {
+    "n": "journal name (JCR 2025 spelling)",
+    "i": "print ISSN",
+    "e": "electronic ISSN",
+    "w": "WoS index (SCIE/SSCI/AHCI/ESCI/...)",
+    "if": "IF per year (null if not in that year's JCR)",
+    "q": "JCR quartile per year (primary category; 2022+ only)",
+    "c": "JCR categories (2025)",
+    "cr": "[quartile, [rank, total]] per JCR category (2025)",
+    "cas": "CAS 2025: big category, big partition [tier,rank,total], top flag, small categories, note",
+    "warn": "2025 international warning-list reason, or null"
+  },
+  "provenance": {
+    "source_repo": "https://github.com/hitfyd/ShowJCR",
+    "files": [
+      "JCR2020..2025-UTF8.csv",
+      "FQBJCR2025-UTF8.csv",
+      "GJQKYJMD2025.csv"
+    ],
+    "jcr_release": "JCR 2025 edition (Clarivate, released June 2026), 22,643 journals",
+    "license_note": "JIF data copyright Clarivate; this dataset is a non-official community redistribution for personal/academic lookup only."
+  }
+}
