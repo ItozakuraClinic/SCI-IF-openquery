@@ -3,3 +3,5 @@ dist/
 out/
 src/*.csv
 *.log
+scripts/__pycache__/
+fonts-src/
